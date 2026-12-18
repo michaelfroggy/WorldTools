@@ -1,180 +1,41 @@
-<p align="center">
-  <img src="https://github.com/Avanatiker/WorldTools/blob/master/common/src/main/resources/assets/worldtools/WorldTools.png?raw=true" alt="" width="256" height="256" style="display: block; margin-left: auto; margin-right: auto;">
-</p>
+# WorldTools for Fabric 26.3
 
-# WorldTools: World Downloader (Fabric / Forge)
+Press **F12** to record an area. Explore it, then press **F12** again to make a new local world. This branch focuses on builds that use resource packs, note-block models, display entities and armor stands.
 
-[![CurseForge Downloads](https://cf.way2muchnoise.eu/worldtools.svg?badge_style=for_the_badge)](https://www.curseforge.com/minecraft/mc-mods/worldtools)
-[![Modrinth Downloads](https://img.shields.io/modrinth/dt/FlFKBOIX?style=for-the-badge&logo=modrinth&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/worldtools)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1-yellow?style=for-the-badge&link=https://www.minecraft.net/)](https://www.minecraft.net/)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.2-green?style=for-the-badge&link=https://www.minecraft.net/)](https://www.minecraft.net/)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.4-lime?style=for-the-badge&link=https://www.minecraft.net/)](https://www.minecraft.net/)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-lime?style=for-the-badge&link=https://www.minecraft.net/)](https://www.minecraft.net/)
-[![License](https://img.shields.io/badge/License-GPL%20v3-blue?style=for-the-badge&link=https://www.gnu.org/licenses/gpl-3.0.en.html)](https://www.gnu.org/licenses/gpl-3.0.en.html)
+Based on [Avanatiker/WorldTools](https://github.com/Avanatiker/WorldTools). This is a focused Java port for Fabric. The upstream 1.21.4 code remains in `common`, `fabric` and `forge` for reference. The active code is under `src`. Upstream's F10 configuration screen, container scanning, player inventories, maps, advancement and statistics capture are outside this port.
 
-WorldTools is a powerful Minecraft mod that allows you to capture and save high-detail snapshots of server worlds
-locally.
-It empowers you to download comprehensive information, including chunks, entities,
-chests, players, statistics, advancements, and detailed metadata.
-WorldTools ensures that you can retain an accurate and unaltered representation of the server's world for analysis,
-sharing, or backup purposes on your local machine.
+## Capture
 
-<p align="center">
-  <a href="https://fabricmc.net/wiki/install"><img src="https://cdn.jonasjones.dev/mod-badges/support-fabric.png" width="150px" alt="Fabric Supported"></a>
-  <a href="https://files.minecraftforge.net/net/minecraftforge/forge/"><img src="https://cdn.jonasjones.dev/mod-badges/support-forge.png" width="150px" alt="Forge Supported"></a>
-</p>
+1. Use Minecraft Java **26.3**, Java 25 or newer, Fabric Loader 0.20.1 or newer and Fabric API for 26.3 (tested with 0.166.2 and 0.169.0). Put the WorldTools JAR in that instance's `mods` folder. Use only one version of WorldTools.
+2. Join a world you have permission to capture. Stand on solid ground near your intended spawn and wait for the terrain and resource pack to load.
+3. Press **F12** or run `/worldtools capture`. The key can be changed under Controls → Multiplayer. The action bar shows progress. Use `/worldtools status` to check it.
+4. Explore the area. Move close enough to each decoration for the server to send it, and watch a full animation cycle. Start a separate capture for each area that reuses the same coordinates, especially before switching server instances.
+5. Press **F12** again. Wait for the saved-world name in chat. Capture also ends on disconnect or client level change. A large view distance can cause a pause while the final chunks are copied.
+6. Open the new world in Singleplayer or find it under the instance's `saves/WorldTools …` folder. Check `worldtools/capture.txt` for counts, warnings and limits. Failed writes are logged in `logs/latest.log` and may leave a partial `.worldtools-…` folder.
 
-<div align="center">
-  <a href="https://discord.gg/3y3ah5BtjB"><img src="https://invidget.switchblade.xyz/3y3ah5BtjB" alt="Link to the lambda discord server https://discord.gg/3y3ah5BtjB"></a>
-</div>
+Each capture becomes one creative overworld at the original coordinates. The supported vertical range is −64 through 319. Unexplored areas are void. Terrain, biome palettes, client-visible block entities and serializable non-player entities are saved in the 26.3 layout. Lighting and heightmaps rebuild on load. A capture is a visual snapshot. The client cannot recover hidden blocks, unreceived entities, private server data, server-side scripts or the original generator. Custom registries can require matching mods or data packs. Moving or despawning entities can leave their last observed pose.
 
-## Features
+## Use on a server
 
-- **World Download (_default keybind:_ `F12`)**:
-  Initiate a quick download by hitting the `F12` key, which can be altered in the keybind settings.
-  Alternatively, you can access the GUI (_default keybind:_ `F10`) via the escape menu.
-  The GUI allows you to tailor the capture process according to your requirements.
-  WorldTools facilitates the capture of a wide range of crucial elements, ensuring no detail is missed.
-    - Chunks: Terrain, biomes and structures
-    - Entities: Inventories and attributes of most entities
-    - Containers: Contents of all tile entities like chests, shulkers, hoppers, furnaces, brewing stands, droppers,
-      dispensers etc...
-    - Players: Player positions and inventories
-    - Statistics: Full personal player statistics
-    - Advancements: Player advancements and progress
-    - Special Objects: Maps, Lecterns and Banners
-    - Detailed Metadata: Exhaustive capture details like modt, server version, timestamps, and more
+Stop the destination server and back it up. Copy the **whole save folder** to a new directory beside the server JAR, for example `or-capture`, then set `level-name=or-capture` in `server.properties`. Start with a separate world and verify the spawn before moving players over. The save uses `dimensions/minecraft/overworld/` and `data/minecraft/`. Copying only region files loses metadata and entities.
 
-- **Easy Access to Saved Worlds**: Your locally captured world save can be found in the single-player worlds list,
-  allowing you to load and explore it conveniently.
+Install the same WorldTools JAR and Fabric API on the 26.3 server for playback and note-block protection. The save also opens without WorldTools as a static world. Enable the matching resource pack on viewing clients. No Origin Realms assets are included.
 
-- **Advanced Configuration**: WorldTools provides a wide range of settings to customize the capture process to your
-  needs.
-  Select elements to capture, modify game rules, alter entity NBT data, and configure the capture process in detail.
+- `worldtools/note-blocks.bin` records captured note-block positions. At those coordinates the mod prevents neighbor and redstone changes from replacing model IDs. This affects real musical circuits too. Direct tuning, editing or replacing a block can still change its state. Move the file out of the world while stopped to restore vanilla updates.
+- `worldtools/motion.json` loops recorded display transforms and armor stand poses at 20 ticks per second while those entities are loaded. Move it out while stopped to disable playback. Each entity records up to its first 30 seconds, with a shared limit of 120,000 changed samples per capture. Item swaps, proprietary rigs, shader effects, AI and plugin events are not reconstructed.
 
-## Getting Started
+## Sparkle and Blender
 
-### Fabric
+1. In Sparkle's **World Importer**, choose **Browse folder** and select the folder containing `level.dat`. Choose `minecraft/overworld`. Enable the same authorized resource pack with the highest priority. Start with a small area. Keep the origin at zero or record the XYZ origin to use below.
+2. Import the area with decorations enabled. Verify a known custom block. Seeing ordinary note blocks usually means the pack is missing or its model mappings differ.
+3. For animation, install `blender/worldtools_motion.py` with Blender's **Install from Disk** and enable **WorldTools Motion**. Use **File → Import → WorldTools Motion**, select the world's `worldtools/motion.json` and enter the Sparkle origin in Minecraft coordinates. The helper expects one block per Blender unit.
+4. The default creates animation controllers and leaves geometry alone. Sparkle can combine several entities into a single material mesh. Separate the moving parts first. To bind isolated display meshes, select only those meshes before import and enable **Attach selected display meshes**. This reparents selected geometry to a nearby display at the first frame while keeping the starting placement. Ambiguous matches and meshes with existing animation are skipped. Check placement if the imported pose differs from the first recorded pose.
+5. For crowded scenes or armor stands, parent parts manually to the matching controllers and set the rig pivots. The helper creates rotation tracks for the six armor stand parts. It does not create a character rig. The Blender timeline plays the recorded interval once.
 
-<p>
-  <a title="Fabric API" href="https://www.curseforge.com/minecraft/mc-mods/fabric-api" target="_blank" rel="noopener noreferrer">
-    <img src="https://i.imgur.com/Ol1Tcf8.png" alt="" height="50" />
-  </a>
-  <a title="Fabric Language Kotlin" href="https://minecraft.curseforge.com/projects/fabric-language-kotlin" target="_blank" rel="noopener noreferrer">
-    <img src="https://i.imgur.com/c1DH9VL.png" alt="" height="50"/>
-  </a>
-</p>
+## Build and verify
 
-1. **Installation**:
-    - Install Fabric by following the [Fabric Installation Guide](https://fabricmc.net/wiki/install).
-    - Download the latest Fabric version of WorldTools from
-      the [releases page](https://github.com/Avanatiker/WorldTools/releases)
-    - Place the WorldTools Fabric mod JAR file in the "mods" folder of your Fabric installation.
+Run `./gradlew build` or `.\gradlew.bat build` on Windows with JDK 25 or 26. The installable JAR is under `build/libs`. The sources JAR is for development. `roundTrip` boots the Minecraft serializers and checks an animated item display, note-block properties, the protected position index, spawn, negative chunk coordinates and playback timing. It writes a small sample under `build/fixtures`.
 
-2. **Prerequisites**: Make sure you have the following mods installed:
-    - [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
-    - [fabric-language-kotlin](https://www.curseforge.com/minecraft/mc-mods/fabric-language-kotlin)
-    - [Cloth Config API](https://www.curseforge.com/minecraft/mc-mods/cloth-config)
-    - [Mod Menu](https://modrinth.com/mod/modmenu)
+The manual end-to-end check uses a stone platform in chunk (−1, 0), a bell note block with note 23 and powered true at (−12, 65, 6), and a diamond display moving vertically. Capture the fixture with F12, then import that new save into a dedicated 26.3 server and Sparkle. With the matching pack the test note block maps to Mossy Grimrock Bricks. Check that replacing its support with oak planks preserves the model and that the diamond moves one block in both Minecraft and Blender.
 
-### Forge
-
-1. **Installation**:
-    - Install Forge by following the [Forge Download Link](https://files.minecraftforge.net/net/minecraftforge/forge/).
-    - Download the latest Forge version of WorldTools from
-      the [releases page](https://github.com/Avanatiker/WorldTools/releases)
-    - Place the WorldTools Forge mod JAR file in the "mods" folder of your Forge installation.
-
-2. **Prerequisites**: Make sure you have the following mods installed:
-    - [Kotlin For Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge)
-    - [Cloth Config API](https://www.curseforge.com/minecraft/mc-mods/cloth-config)
-
-### Usage
-
-1. **Download**:
-    - Enable capture mode: Hit `F12` the GUI (on ESC menu) or `/worldtools capture` to start capturing data.
-    - Play the game normally while WorldTools downloads the all data. You need to open containers like chests to capture
-      their contents.
-    - Save captured data: Hit `F12` the GUI (on ESC menu) or `/worldtools capture` again to stop capturing data and save the world.
-2. **Access Downloaded World**: Your downloaded world can be found in the single-player worlds list.
-
-### File Structure
-
-After capturing data, WorldTools creates the following files in the world directory's folder:
-
-- `Capture Metadata.md`: Contains detailed information about the capture process itself.
-
-- `Dimension Tree.txt`: Provides a tree of all dimension folder paths of the server, not just the downloaded ones.
-
-- `Player Entry List.csv`: Lists all players that were online during the capture including all known metadata.
-
-## Supported Languages
-
-For the best user experience, WorldTools is available in the following languages:
-
-- German
-- English (Pirate)
-- English (United States)
-- French (Canada)
-- French (France)
-- Dutch (Belgium)
-- Dutch (Netherlands)
-- Nynorsk (Norwegian)
-- Norwegian (Norway)
-- Portuguese (Brazil)
-- Portuguese (Portugal)
-- Russian
-
-## Contributing
-
-Contributions are welcome!
-Please read our [Code of Conduct](https://github.com/Avanatiker/WorldTools/blob/master/CODE_OF_CONDUCT.md)
-and [Contributing Guidelines](https://github.com/Avanatiker/WorldTools/blob/master/CONTRIBUTING.md) before submitting a
-Pull Request.
-
-1. Fork the repository and clone it to your local machine.  
-   `git clone https://github.com/Avanatiker/WorldTools`
-2. Create a new branch for your feature.  
-   `git checkout -b my-new-feature`
-3. Make your changes and commit them to your branch.  
-   `git commit -am 'Add some feature'`
-4. Push your changes to your fork.  
-   `git push origin my-new-feature`
-5. Open a Pull Request in this repository.
-6. Your Pull Request will be reviewed and merged as soon as possible.
-7. Wait for the next release to see your changes in action!
-
-## Building
-
-1. Once forked and cloned, run `./gradlew build` to build the mod for both mod loaders.
-2. IntelliJ IDEA will generate run configurations for both mod loaders that can be used to run the mod in a test
-   environment.
-3. The Fabric mod JAR file can be found in `fabric/build/libs` and the Forge mod JAR file in `forge/build/libs`.
-
-## ToDo
-
-### Fixes 
-- Fix statistics not updated on stop because the packet answer is not received before the world is saved
-- Fix on capture switch config button functionality in capture gui
-- Dimension, XP, selected item slot, player game type, is not saved to player nbt in level.dat
-- EntityLoadable
-- Better rendering
-
-### Features
-- Capture Mode: Choose between two capture modes: Full and Incremental. The Full mode captures all data from the server, while the Incremental mode only captures data that has changed since the last capture.
-- Save server datapack to the downloaded world
-- Save more entity data (NBT) like trades etc.
-- Live statistics: Data usage, time elapsed, etc.
-
-## License
-
-WorldTools is distributed under
-the [GNU General Public License v3.0](https://github.com/Avanatiker/WorldTools/blob/master/LICENSE.md).
-
----
-
-If you have any questions, concerns, or suggestions,
-you can visit our [official Discord server](https://discord.gg/3y3ah5BtjB).
-
-**Disclaimer:** WorldTools is not affiliated with Mojang Studios. Minecraft is a registered trademark of Mojang Studios.
-Use of the WorldTools software is subject to the terms outlined in the license agreement.
+GPL-3.0. See [LICENSE.md](LICENSE.md).

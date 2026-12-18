@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "worldtools",
+  "version": "${version}",
+  "name": "WorldTools",
+  "description": "Save explored builds as independent local worlds.",
+  "authors": ["Avanatiker", "WorldTools contributors", "michaelfroggy"],
+  "license": "GPL-3.0-only",
+  "icon": "assets/worldtools/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "client": ["org.worldtools.WorldTools"],
+    "main": ["org.worldtools.Playback"]
+  },
+  "mixins": ["worldtools.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": ">=0.166.2"
+  }
+}
