@@ -16,6 +16,7 @@ final class WorldWriter implements AutoCloseable {
     final Path destination;
     private final RegionFileStorage terrain;
     private final NoteModels notes = new NoteModels();
+    final FrameMaps maps = new FrameMaps();
     private final Set<ChunkPos> written = new HashSet<>();
     private final BlockPos spawn;
     private final float yaw;
@@ -43,10 +44,14 @@ final class WorldWriter implements AutoCloseable {
         written.add(snapshot.chunkPos());
     }
 
-    Path finish(Map<UUID, SavedEntity> entities, Motion motion, String dimension, int warnings) throws IOException {
+    Path finish(Map<UUID, SavedEntity> entities, Motion motion, Performance performance, EntityPolicy policy,
+                String dimension, int warnings) throws IOException {
         close();
         if (!written.contains(ChunkPos.containing(spawn))) throw new IOException("Missing spawn chunk");
         Map<ChunkPos, ListTag> groups = new HashMap<>();
+        performance.consolidate(entities);
+        int filtered = policy.clean(entities);
+        Set<UUID> saved = new HashSet<>();
         int outside = 0;
         for (var entity : entities.values()) {
             if (!written.contains(entity.pos)) {
@@ -54,6 +59,7 @@ final class WorldWriter implements AutoCloseable {
                 continue;
             }
             groups.computeIfAbsent(entity.pos, ignored -> new ListTag()).add(entity.tag);
+            EntityPolicy.collectIds(entity.tag, saved);
         }
         try (var store = storage(stage, "entities")) {
             for (var entry : groups.entrySet()) {
@@ -65,7 +71,10 @@ final class WorldWriter implements AutoCloseable {
             }
         }
         Path extras = Files.createDirectories(stage.resolve("worldtools"));
+        motion.retain(saved);
         motion.write(extras);
+        performance.write(extras,saved);
+        maps.write(stage);
         notes.write(extras);
         Files.writeString(extras.resolve("capture.txt"), """
                 Source dimension %s
@@ -75,8 +84,14 @@ final class WorldWriter implements AutoCloseable {
                 Outside captured chunks %d
                 Capture warnings %d
                 Motion limit reached %s
+                Player decoration groups filtered %d
+                Lyric changes %d
+                Sound events %d
+                Performance limit reached %s
+                %s
                 """.formatted(dimension, spawn.toShortString(), written.size(), entities.size()-outside,
-                outside, warnings, motion.limited));
+                outside, warnings, motion.limited, filtered, performance.lineCount, performance.soundCount,
+                performance.limited, maps.summary()));
         SaveMetadata.write(stage, name, spawn, yaw);
         return Files.move(stage, destination);
     }

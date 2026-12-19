@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.*;
@@ -22,7 +23,9 @@ final class Capture {
     private final Set<ChunkPos> seen = new HashSet<>();
     private final Map<UUID, WorldWriter.SavedEntity> entities = new HashMap<>();
     private final Motion motion = new Motion();
-    private int tick;
+    final Performance performance = new Performance();
+    private final EntityPolicy policy = new EntityPolicy();
+    int tick;
     private int warnings;
     volatile Exception failure;
 
@@ -71,8 +74,24 @@ final class Capture {
     void remember(Entity e) {
         if (e instanceof Player || e.isPassenger()) return;
         try {
+            if (e instanceof ItemFrame frame) {
+                var id = frame.getFramedMapId(frame.getItem());
+                if (id != null) writer.maps.copy(id.id(),level.getMapData(id));
+            }
             var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-            if (e.save(output)) {
+            // Client leash packets may arrive before the holder, leaving a
+            // partially resolved leash that vanilla cannot encode.
+            Leashable leash = e instanceof Leashable l ? l : null;
+            var data = leash == null ? null : leash.getLeashData();
+            boolean unresolved = data != null && data.leashHolder == null && data.delayedLeashInfo == null;
+            boolean saved;
+            try {
+                if (unresolved) leash.setLeashData(null);
+                saved = e.save(output);
+            } finally {
+                if (unresolved) leash.setLeashData(data);
+            }
+            if (saved) {
                 entities.put(e.getUUID(), new WorldWriter.SavedEntity(e.chunkPosition(), output.buildResult()));
                 // Minecraft writes passengers recursively into the root's tag.
                 for (var rider : e.getIndirectPassengers()) entities.remove(rider.getUUID());
@@ -87,22 +106,35 @@ final class Capture {
     }
 
     void scan(boolean all) {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection != null && (all || tick % 20 == 0))
+            for (var info : connection.getOnlinePlayers()) policy.names.add(info.getProfile().name());
         for (var e : level.entitiesForRendering()) {
-            if (e instanceof Player || e.isRemoved()) continue;
+            if (e instanceof Player player) {
+                policy.names.add(player.getGameProfile().name());
+                continue;
+            }
+            if (e.isRemoved()) continue;
             // Refresh a fraction per tick so a tracking-range despawn cannot erase a build.
             if (all || Math.floorMod(e.getId(), 40) == tick % 40) remember(e);
+            // Boundary scans refresh the static save, without inserting two extra
+            // frames into every repetition of the song.
+            if (all) continue;
             try {
+                if (e instanceof Display.TextDisplay display) performance.sample(display, tick);
                 motion.sample(e, tick);
             } catch (RuntimeException ex) {
                 warn(e, ex);
             }
         }
-        tick++;
+        if (!all) performance.endTick(tick++);
     }
 
     String status() {
         return seen.size() + " chunks · " + entities.size() + " entities · " + tick/20 + "s"
-                + (motion.limited ? " · motion full" : "") + (warnings > 0 ? " · " + warnings + " warnings" : "");
+                + " · " + performance.lineCount + " lyric changes · " + performance.soundCount + " sounds"
+                + (motion.limited ? " · motion full" : "") + (performance.limited ? " · performance full" : "")
+                + (warnings > 0 ? " · " + warnings + " warnings" : "");
     }
 
     CompletableFuture<Path> finish() {
@@ -112,7 +144,7 @@ final class Capture {
         var result = CompletableFuture.supplyAsync(() -> {
             try (writer) {
                 if (failure != null) throw new IOException("Capture incomplete in " + writer.stage, failure);
-                return writer.finish(entities, motion, level.dimension().identifier().toString(), warnings);
+                return writer.finish(entities, motion, performance, policy, level.dimension().identifier().toString(), warnings);
             } catch (IOException ex) {
                 throw new CompletionException(ex);
             }

@@ -8,15 +8,36 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.*;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.*;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundSource;
 import com.mojang.blaze3d.platform.InputConstants;
 import org.slf4j.*;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 public final class WorldTools implements ClientModInitializer {
     static final Logger LOG = LoggerFactory.getLogger("WorldTools");
-    private Capture active;
+    private static Capture active;
     private CompletableFuture<?> saving = CompletableFuture.completedFuture(null);
     private int ticks;
+
+    public static void sound(Identifier id, SoundSource source, double x, double y, double z,
+                             float volume, float pitch, long seed) {
+        if (active != null) active.performance.sound(active.tick,
+                new Performance.Cue(id,source,x,y,z,volume,pitch,seed,false));
+    }
+
+    public static void entitySound(ClientboundSoundEntityPacket p) {
+        if (active == null) return;
+        var entity = active.level.getEntity(p.getId());
+        if (entity != null && !(entity instanceof net.minecraft.world.entity.player.Player))
+            sound(p.getSound().value().location(),p.getSource(),entity.getX(),entity.getY(),entity.getZ(),
+                    p.getVolume(),p.getPitch(),p.getSeed());
+    }
+
+    public static void stopSound(ClientboundStopSoundPacket p) {
+        if (active != null) active.performance.stop(active.tick,p.getName(),p.getSource());
+    }
 
     @Override public void onInitializeClient() {
         var key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.worldtools.capture", InputConstants.KEY_F12,
@@ -28,6 +49,7 @@ public final class WorldTools implements ClientModInitializer {
                 stop(client);
                 return;
             }
+            if (client.isPaused()) return;
             active.scan(false);
             if (++ticks % 20 == 0 && client.player != null)
                 client.player.sendOverlayMessage(Component.literal("● WorldTools  " + active.status()));

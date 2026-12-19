@@ -14,8 +14,8 @@ import org.joml.Quaternionf;
 import org.worldtools.mixin.DisplayAccess;
 
 final class Motion {
-    static final int MAX_FRAMES = 120_000;
-    static final int WINDOW = 600;
+    static final int MAX_FRAMES = 420_000;
+    static final int WINDOW = 20 * 90;
     private final Map<UUID, Track> tracks = new LinkedHashMap<>();
     private int count;
     boolean limited;
@@ -101,6 +101,7 @@ final class Motion {
     }
 
     void add(UUID id, String type, Frame frame) {
+        if (count > MAX_FRAMES / 2 && frame.tick % 2 != 0 && tracks.containsKey(id)) return;
         if (count >= MAX_FRAMES) {
             limited = true;
             return;
@@ -115,6 +116,10 @@ final class Motion {
 
     record Clip(int version, int fps, Map<UUID, Track> tracks) {}
 
+    void retain(Set<UUID> saved) {
+        tracks.keySet().retainAll(saved);
+    }
+
     void write(Path extras) throws IOException {
         tracks.values().removeIf(track -> track.frames.size() < 2);
         try (var out = Files.newBufferedWriter(extras.resolve("motion.json"))) {
@@ -123,7 +128,7 @@ final class Motion {
     }
 
     static Clip read(Path path) throws IOException {
-        if (Files.size(path) > 64 * 1024 * 1024) throw new IOException("Motion file exceeds 64 MiB");
+        if (Files.size(path) > 192 * 1024 * 1024) throw new IOException("Motion file exceeds 192 MiB");
         try (var in = Files.newBufferedReader(path)) {
             Clip clip = new Gson().fromJson(in, Clip.class);
             if (clip.version != 1 || clip.fps != 20) throw new IOException("Unsupported motion version");

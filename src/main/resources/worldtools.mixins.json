@@ -2,5 +2,6 @@
   "required": true,
   "package": "org.worldtools.mixin",
   "compatibilityLevel": "JAVA_25",
-  "mixins": ["DisplayAccess", "NoteBlockMixin"]
+  "mixins": ["DisplayAccess", "TextAccess", "NoteBlockMixin"],
+  "client": ["SoundCaptureMixin"]
 }
